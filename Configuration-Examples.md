@@ -1,4 +1,3 @@
-# Configuration Examples
 
 Real-world config patterns for common setups.
 

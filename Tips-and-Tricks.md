@@ -1,4 +1,3 @@
-# Tips and Tricks
 
 Lesser-known features and practical patterns for day-to-day use.
 

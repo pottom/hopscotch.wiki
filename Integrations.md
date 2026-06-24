@@ -1,4 +1,3 @@
-# Integrations
 
 How to use hopscotch with specific tools and workflows.
 

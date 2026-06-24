@@ -1,4 +1,3 @@
-# Troubleshooting
 
 Common issues and how to fix them — including ones we actually ran into during development.
 

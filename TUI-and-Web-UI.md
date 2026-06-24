@@ -1,4 +1,3 @@
-# TUI and Web UI
 
 hopscotch ships two ways to watch what's happening: a terminal dashboard (TUI) and a browser-based admin UI. They show the same data — pick whichever fits your workflow.
 
