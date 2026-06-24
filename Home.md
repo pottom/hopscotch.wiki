@@ -1,1 +1,4 @@
-Welcome to the hopscotch wiki!
+# hopscotch wiki
+
+- [[Troubleshooting]]
+- [[Configuration Examples]]
