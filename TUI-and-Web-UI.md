@@ -58,11 +58,13 @@ Useful for:
 
 ### Patterns tab
 
-Press `p` to switch. Shows all proxy routing rules as a table with the current status of the tunnel each rule points to.
+Press `p` to switch. This tab is the window into hopscotch's core feature: **one proxy port, pattern-based routing**. It shows every routing rule — which pattern maps to which tunnel — along with that tunnel's current connection status.
 
-**URL tester:** press `/` to focus the input field. Type any hostname or URL — hopscotch highlights the matching rule in real time and shows where the traffic would go. Press `Esc` to unfocus.
+If you have `*.prod.internal → prod-jump` and `*.staging.internal → staging-jump`, this tab shows both rules, and whether each tunnel is actually up. You don't need to remember port numbers or manually switch proxies — hopscotch handles it per-request, automatically.
 
-This is the fastest way to answer "why is my request not going through the tunnel?" — type the hostname and see immediately which rule matched (or didn't).
+**URL tester:** press `/` to focus the input field. Type any hostname or URL — hopscotch highlights the matching rule in real time and shows exactly where that traffic would go. Press `Esc` to unfocus.
+
+This is the fastest way to answer "why is my request not going through the tunnel?" — type the hostname and see immediately which rule matched (or didn't), and what the tunnel status is right now.
 
 ### Docs tab
 

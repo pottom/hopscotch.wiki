@@ -63,6 +63,9 @@ tunnels:
 
 proxy:
   port: 8080
+  # This is the core of hopscotch: one proxy port, pattern-based routing.
+  # Every outgoing request is matched top-to-bottom against these rules.
+  # hopscotch picks the right tunnel automatically — you never touch HTTP_PROXY again.
   rules:
     - pattern: "*.prod.internal"
       tunnel: jump
@@ -73,7 +76,7 @@ proxy:
     - pattern: "10.0.*.*"
       tunnel: jump
     - pattern: "*"
-      via: direct
+      via: direct   # everything else goes directly, no tunnel
 
 admin:
   port: 9090
@@ -317,8 +320,30 @@ You don't do anything. It just comes back.
 
 ## What's happening under the hood
 
-When you run `ssh yourname@app01.prod.internal`, SSH reads `~/.ssh/config`, finds the `ProxyCommand hopscotch proxy-connect %h %p` entry, and calls hopscotch as a subprocess. hopscotch opens a SOCKS5 connection through the tunnel to `app01.prod.internal:22` and bridges stdin/stdout — SSH thinks it's talking directly to the server.
+### Pattern-based routing — the core idea
 
-When you `curl` or browse to an internal hostname with `hopscotch enable` active, the `HTTP_PROXY` env var points to hopscotch's SOCKS5 port. hopscotch looks up which tunnel handles `*.prod.internal`, connects through it, and forwards the traffic.
+hopscotch runs a single SOCKS5 proxy on port 8080. Every outgoing connection goes through it. When a connection arrives, hopscotch reads the destination hostname and matches it against your rules top-to-bottom:
+
+```
+curl https://api.prod.internal/health
+  → destination: api.prod.internal
+  → matches: *.prod.internal → tunnel: jump
+  → hopscotch sends it through the jump tunnel
+```
+
+```
+curl https://github.com/some/repo
+  → destination: github.com
+  → matches: * → via: direct
+  → hopscotch sends it directly, no tunnel
+```
+
+This is why one proxy port is enough for everything. You set `HTTP_PROXY=socks5h://localhost:8080` once — via `hopscotch enable` — and never change it again. Whether you're hitting prod, staging, infra tooling, or a public API, hopscotch routes it correctly.
+
+You can verify what route any hostname would take in real time using the **URL tester** in the TUI (press `p` then `/`) or in the web UI at `http://localhost:9090`.
+
+### SSH ProxyCommand
+
+When you run `ssh yourname@app01.prod.internal`, SSH reads `~/.ssh/config`, finds the `ProxyCommand hopscotch proxy-connect %h %p` entry, and calls hopscotch as a subprocess. hopscotch opens a SOCKS5 connection through the matching tunnel to `app01.prod.internal:22` and bridges stdin/stdout — SSH thinks it's talking directly to the server.
 
 Everything else — your tools, your workflow — stays exactly the same.
