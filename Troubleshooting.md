@@ -119,11 +119,11 @@ vpn:
     # Option 1: environment variable (ideal for containers, systemd units)
     password_env: VPN_PASSWORD
 
-    # Option 2: shell command — works with any secret store
+    # Option 2: shell command — works with any secret store (use only one)
     password_cmd: "pass vpn/corp"
-    password_cmd: "gpg --decrypt /etc/hopscotch/vpn.pass.gpg"
-    password_cmd: "vault kv get -field=password secret/vpn"
-    password_cmd: "cat /run/secrets/vpn_pass"   # Docker / Kubernetes secret mount
+    # password_cmd: "gpg --decrypt /etc/hopscotch/vpn.pass.gpg"
+    # password_cmd: "vault kv get -field=password secret/vpn"
+    # password_cmd: "cat /run/secrets/vpn_pass"   # Docker / Kubernetes secret mount
 ```
 
 ---
@@ -256,7 +256,10 @@ hopscotch start
 
 **Trigger manually:**
 ```bash
+# Linux
 kill -HUP $(pidof hopscotch)
+# macOS
+kill -HUP $(pgrep hopscotch)
 ```
 
 Or just edit and save the config file — the file watcher picks it up automatically.

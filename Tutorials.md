@@ -90,6 +90,8 @@ EOF
 hopscotch trust all
 ```
 
+> **If your jump host requires VPN to be reachable:** connect to VPN manually first (e.g. via your VPN client UI), run `hopscotch trust all`, then disconnect. After that, hopscotch will manage the VPN automatically on every start.
+
 ### 4. Set up shell integration
 
 Add to `~/.zshrc` or `~/.bashrc`:
@@ -222,25 +224,33 @@ The switch management UI is at `https://core-switch.infra.internal`. Your option
 
 **With hopscotch:**
 
-```bash
-hopscotch enable
-```
+Browsers don't read the `HTTP_PROXY` environment variable set by `hopscotch enable` — they need to be told about the proxy directly. Two good options:
 
-Open your browser at `https://core-switch.infra.internal`. Done. Your bookmarks, your password manager, your browser extensions — all work normally.
+**Option A — FoxyProxy extension (recommended)**
 
-Same for:
+[FoxyProxy](https://getfoxyproxy.org/) is a Chrome/Firefox extension that routes traffic based on URL patterns — exactly like hopscotch's routing rules, but for your browser.
+
+1. Install FoxyProxy Standard in [Chrome](https://chrome.google.com/webstore/detail/foxyproxy-standard/gcknhkkoolaabfmlnjonogaaifnjlfnp) or [Firefox](https://addons.mozilla.org/en-US/firefox/addon/foxyproxy-standard/)
+2. Add a proxy: **SOCKS5**, host `127.0.0.1`, port `8080`
+3. Add patterns that match your internal hostnames: `*.prod.internal`, `*.staging.internal`, `*.infra.internal`, `10.0.*.*`
+4. Set the proxy to "Use enabled proxies by patterns"
+
+Now open your browser at `https://core-switch.infra.internal` — it routes through hopscotch automatically. Public sites go direct. Your bookmarks, password manager, and extensions all work normally.
+
+**Option B — browser proxy settings (all-or-nothing)**
+
+In your browser's proxy settings, set SOCKS5 → `localhost:8080`. All browser traffic — including public sites — will go through hopscotch. hopscotch will route internal hosts through the tunnel and everything else direct (via the `* → direct` rule), so it still works correctly, just slightly less efficient for public traffic.
+
+- **Chrome/Edge:** Settings → System → Open your computer's proxy settings → SOCKS proxy → `127.0.0.1:8080`
+- **Firefox:** Settings → Network Settings → Manual proxy configuration → SOCKS Host: `127.0.0.1`, Port: `8080`, SOCKS v5
+
+Same for any internal URL:
 ```
 http://grafana.infra.internal      # monitoring dashboards
 http://jenkins.infra.internal      # CI/CD
 https://vault.infra.internal       # secrets management
 http://nexus.infra.internal        # artifact repository
 http://app01.staging.internal:8080 # staging app directly
-```
-
-`hopscotch enable` sets `HTTP_PROXY` for the current shell session only. Other terminal windows are unaffected. When you're done:
-
-```bash
-hopscotch disable   # restores whatever was set before
 ```
 
 ---
@@ -313,16 +323,30 @@ Every session. Manually. And if you forget to kill the tunnel, the port stays bo
 
 **With hopscotch:**
 
-In DBeaver, TablePlus, pgAdmin, or any other database client:
+Database clients use raw TCP, not HTTP — so `HTTP_PROXY` doesn't apply. You have two options:
 
+**Option A — configure SOCKS5 directly in the client (no port-forward needed)**
+
+- **DBeaver:** Connection settings → Network → SSH Tunnel (disable) → instead use the driver-level proxy: Edit Connection → Driver Properties → add `socksProxyHost=127.0.0.1` and `socksProxyPort=8080`
+- **TablePlus:** Preferences → Network → SOCKS5 Proxy → `127.0.0.1:8080`
+
+Then connect directly:
 ```
 Host: db01.prod.internal
 Port: 5432
 ```
 
-That's it. hopscotch routes the connection through the tunnel. No port forwarding, no background SSH processes to manage.
+**Option B — SSH port-forward (works with any client)**
 
-Works the same for MySQL, Redis, MongoDB, Elasticsearch — any TCP connection to an internal host.
+hopscotch's ProxyCommand handles the bastion hop, so this is one command:
+
+```bash
+ssh -L 5432:db01.prod.internal:5432 yourname@jump.corp.com -N &
+```
+
+Then connect your client to `localhost:5432`. Kill the background process when done (`kill %1`).
+
+Works for any protocol: MySQL, Redis, MongoDB, Elasticsearch — anything TCP.
 
 ---
 
@@ -376,20 +400,22 @@ You don't do anything. It just comes back.
 hopscotch runs a single SOCKS5 proxy on port 8080. Every outgoing connection goes through it. When a connection arrives, hopscotch reads the destination hostname and matches it against your rules top-to-bottom:
 
 ```
-curl https://api.prod.internal/health
+curl -x socks5h://localhost:8080 https://api.prod.internal/health
   → destination: api.prod.internal
   → matches: *.prod.internal → tunnel: jump
   → hopscotch sends it through the jump tunnel
 ```
 
 ```
-curl https://github.com/some/repo
+curl -x socks5h://localhost:8080 https://github.com/some/repo
   → destination: github.com
   → matches: * → via: direct
   → hopscotch sends it directly, no tunnel
 ```
 
-This is why one proxy port is enough for everything. You set `HTTP_PROXY=socks5h://localhost:8080` once — via `hopscotch enable` — and never change it again. Whether you're hitting prod, staging, infra tooling, or a public API, hopscotch routes it correctly.
+For CLI tools (`curl`, `wget`, `pip`, `npm`, `go get`...) this is handled automatically by `hopscotch enable`, which sets `HTTP_PROXY=socks5h://localhost:8080` in the current shell. You set it once and never touch it again — whether you're hitting prod, staging, infra tooling, or a public API, hopscotch routes it correctly.
+
+Note: browsers and raw TCP clients (database drivers) don't read `HTTP_PROXY` — see the browser and database scenarios above for how to handle those.
 
 You can verify what route any hostname would take in real time using the **URL tester** in the TUI (press `p` then `/`) or in the web UI at `http://localhost:9090`.
 

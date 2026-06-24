@@ -3,6 +3,50 @@ How to use hopscotch with specific tools and workflows.
 
 ---
 
+## Browser
+
+Browsers don't read the `HTTP_PROXY` environment variable — they need proxy settings configured directly. `hopscotch enable` won't affect a browser that's already running, even if opened from the same shell.
+
+### FoxyProxy (recommended — pattern-based routing)
+
+[FoxyProxy](https://getfoxyproxy.org/) is a Chrome/Firefox extension that routes requests based on URL patterns, mirroring hopscotch's own routing rules. Internal URLs go through the tunnel; everything else goes direct.
+
+**Install:**
+- [Chrome / Edge](https://chrome.google.com/webstore/detail/foxyproxy-standard/gcknhkkoolaabfmlnjonogaaifnjlfnp)
+- [Firefox](https://addons.mozilla.org/en-US/firefox/addon/foxyproxy-standard/)
+
+**Configure:**
+1. Add a proxy: type **SOCKS5**, host `127.0.0.1`, port `8080`
+2. Add URL patterns matching your internal hostnames:
+   - `*.prod.internal`
+   - `*.staging.internal`
+   - `*.infra.internal`
+   - `10.0.*.*`
+3. Set mode to "Use enabled proxies by patterns and order"
+
+Now internal URLs route through hopscotch automatically. Public browsing is unaffected.
+
+### Browser proxy settings (all traffic)
+
+If you want all browser traffic to go through hopscotch (hopscotch will still route public traffic direct via the `* → direct` rule):
+
+- **Firefox:** Settings → Network Settings → Manual proxy configuration → SOCKS Host: `127.0.0.1`, Port: `8080`, SOCKS v5 ✓
+- **Chrome / Edge:** Settings → System → Open your computer's proxy settings → SOCKS proxy → `127.0.0.1:8080`
+
+### macOS system proxy
+
+Set the SOCKS proxy system-wide so all apps pick it up automatically:
+
+```bash
+# Enable (replace Wi-Fi with your interface name if different)
+sudo networksetup -setsocksfirewallproxy Wi-Fi 127.0.0.1 8080
+
+# Disable
+sudo networksetup -setsocksfirewallproxystate Wi-Fi off
+```
+
+---
+
 ## curl / wget
 
 The quickest way to test a single request through a tunnel without activating the proxy for the whole shell:
