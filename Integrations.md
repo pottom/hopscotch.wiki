@@ -129,13 +129,24 @@ hopscotch's routing rules don't apply here — all traffic goes through the sing
 
 ## Database clients
 
-Connect to databases on internal hosts without port-forwarding:
+Most GUI database clients support SOCKS5 directly — no port-forwarding or proxychains needed.
 
+**DBeaver:** Connection → Network → SSH Tunnel → disable. Instead: Edit Driver Properties → add `socksProxyHost=127.0.0.1` and `socksProxyPort=8080`. Or use the *Connection settings → Network → SOCKS proxy* tab directly.
+
+**TablePlus:** Preferences → Network → SOCKS5 Proxy → host `127.0.0.1`, port `8080`.
+
+**pgAdmin:** No native SOCKS5 support — use an SSH tunnel via hopscotch ProxyCommand instead:
 ```bash
-# psql — through the SOCKS5 proxy via proxychains
+ssh -L 5432:db.prod.internal:5432 user@bastion.prod.internal -N &
+# then connect pgAdmin to localhost:5432
+```
+
+**psql / CLI tools:** These don't natively support SOCKS5, so use proxychains or an SSH port-forward:
+```bash
+# via proxychains
 proxychains4 psql -h db.prod.internal -U admin mydb
 
-# Or set up a direct port-forward with ssh (hopscotch ProxyCommand handles the bastion)
+# via SSH port-forward (hopscotch ProxyCommand handles the bastion hop)
 ssh -L 5432:db.prod.internal:5432 user@bastion.prod.internal -N &
 psql -h localhost -p 5432 -U admin mydb
 ```

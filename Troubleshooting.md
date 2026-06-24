@@ -210,6 +210,46 @@ Common mistakes:
 
 ---
 
+## "hopscotch is already running" on start
+
+**Symptom:**
+```
+hopscotch is already running (PID 12345) — use --restart to replace it
+```
+
+**Fix — replace the running instance:**
+```bash
+hopscotch start --restart
+```
+
+This stops the running daemon and starts a fresh one. Use it after a binary update, a major config change, or any time you want a clean restart.
+
+**Fix — stop first, then start:**
+```bash
+hopscotch stop
+hopscotch start
+```
+
+---
+
+## Stale PID file after a crash
+
+**Symptom:** hopscotch reports "already running" but the process doesn't actually exist (e.g. after a hard reboot or OOM kill).
+
+**Check:**
+```bash
+hopscotch status --plain
+# If it shows "offline" or can't connect — the daemon isn't actually running
+```
+
+**Fix:**
+```bash
+hopscotch stop    # cleans up the PID file even if the process is gone
+hopscotch start
+```
+
+---
+
 ## Config changes don't take effect
 
 **Expected behavior:** hopscotch reloads on `SIGHUP` or when the config file changes on disk. No restart needed.

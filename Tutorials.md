@@ -35,6 +35,8 @@ curl -fsSL https://raw.githubusercontent.com/pottom/hopscotch/main/install.sh | 
 
 ### 2. Create config
 
+The default config path is `~/.config/hopscotch/config.yaml`. Create it now:
+
 ```bash
 mkdir -p ~/.config/hopscotch
 cat > ~/.config/hopscotch/config.yaml << 'EOF'
@@ -115,6 +117,12 @@ hopscotch ssh-config --write
 hopscotch start
 ```
 
+If hopscotch is already running from a previous session, use `--restart` to replace it without prompting:
+
+```bash
+hopscotch start --restart
+```
+
 Check the dashboard — VPN connects, then the tunnel comes up:
 
 ```bash
@@ -123,6 +131,50 @@ hopscotch status
 ```
 
 **From here, all the scenarios below just work.**
+
+---
+
+## No VPN? Simpler setup
+
+If your jump host is directly reachable (no VPN required), skip the `vpn:` block entirely:
+
+```bash
+mkdir -p ~/.config/hopscotch
+cat > ~/.config/hopscotch/config.yaml << 'EOF'
+tunnels:
+  - name: jump
+    host: jump.corp.com
+    port: 22
+    user: yourname
+    local_port: 1080
+    keepalive_interval: 5
+    keepalive_max_fails: 2
+    reconnect_delay: 5
+    reconnect_max_delay: 30
+
+proxy:
+  port: 8080
+  rules:
+    - pattern: "*.internal"
+      tunnel: jump
+    - pattern: "10.*.*.*"
+      tunnel: jump
+    - pattern: "*"
+      via: direct
+
+admin:
+  port: 9090
+EOF
+```
+
+Then:
+```bash
+hopscotch trust all
+hopscotch start
+hopscotch enable
+```
+
+Done. All scenarios below apply exactly the same way.
 
 ---
 
