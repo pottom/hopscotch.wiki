@@ -224,23 +224,36 @@ systemctl --user kill -s HUP hopscotch
 
 ---
 
-## pre_connect: custom checks before dialing
+## pre_connect / post_disconnect: hooks around connections
 
-Run arbitrary shell commands before each connection attempt. Useful for port checks, DNS flushes, or bringing up a dependent service.
+Run arbitrary shell commands before each connection attempt (`pre_connect`) or after each disconnect (`post_disconnect`). These pair naturally — whatever you set up before connecting, you can tear down after.
+
+`post_disconnect` runs on every VPN disconnect, **including clean shutdown** — so it's safe to use for cleanup that must always happen.
 
 ```yaml
-tunnels:
-  - name: prod-jump
-    host: bastion.corp
-    pre_connect:
-      - "nc -z -w3 bastion.corp 22 || (echo 'bastion not reachable'; exit 1)"
-
 vpn:
   - name: corp-vpn
     type: openconnect
     server: https://vpn.corp.com
     pre_connect:
-      - "sudo networksetup -setdnsservers Wi-Fi Empty"   # flush DNS on macOS before reconnect
+      - "sudo networksetup -setdnsservers Wi-Fi Empty"         # flush stale DNS before reconnect
+    post_disconnect:
+      - "sudo networksetup -setdnsservers Wi-Fi 1.1.1.1 8.8.8.8"  # restore DNS after disconnect
+
+tunnels:
+  - name: prod-jump
+    host: bastion.corp
+    pre_connect:
+      - "nc -z -w3 bastion.corp 22 || (echo 'bastion not reachable'; exit 1)"
 ```
 
-If any `pre_connect` command exits non-zero, the connection attempt is aborted and retried after the reconnect backoff.
+Other practical uses:
+
+```yaml
+post_disconnect:
+  - "notify-send 'hopscotch' 'VPN disconnected'"          # desktop notification (Linux)
+  - "osascript -e 'display notification \"VPN down\" with title \"hopscotch\"'"  # macOS
+  - "/usr/local/bin/cleanup-routes.sh"                    # custom route cleanup script
+```
+
+If any `pre_connect` command exits non-zero, the connection attempt is aborted and retried after the reconnect backoff. `post_disconnect` failures are logged but do not affect reconnect behavior.
