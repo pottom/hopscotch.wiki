@@ -281,4 +281,4 @@ tunnels:
     # no identity_file — uses whatever's in the agent
 ```
 
-For YubiKey users: make sure the agent is running and the key is loaded (`ssh-add -l` should list it) before starting hopscotch.
+**YubiKey auto-retry:** if a tunnel fails with an SSH auth error (key not available yet), hopscotch watches the agent for new keys and retries immediately when one appears — no need to wait for the full reconnect backoff after inserting the YubiKey. Make sure `SSH_AUTH_SOCK` is set in the environment where hopscotch starts.

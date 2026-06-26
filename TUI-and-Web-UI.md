@@ -44,16 +44,19 @@ The main view. Shows tunnel cards and VPN cards (if configured).
 
 **Traffic graphs** sit below each card. Press `f` to toggle them on/off (off = compact mode, shows more tunnels at once). Press `g` to toggle between dual-channel mode (↓ fills up, ↑ fills down) and single-channel mode (download only).
 
-**Version badge:** if a newer release is available, `⚡v0.5.1` appears next to the current version in the header.
+**Version badge:** if a newer release is available, `⚡v0.5.2` appears next to the current version in the header.
 
 ### Logs tab
 
 Press `l` to switch. Streams structured log output from the daemon in real time — same output as `hopscotch logs`. ANSI colors are preserved. Auto-scrolls to the bottom; scroll up with `↑`/`j` to pause.
 
+**Log level filter:** press `f` to cycle through levels — `ALL` → `INFO+` → `WARN+` → `ERR`. The current level is shown in the tab header. Filtering happens client-side from the full buffered log, so switching levels is instant.
+
 Useful for:
 - Watching reconnect events as they happen
 - Seeing why a tunnel is failing (error message appears in the log before it shows in the reason line)
 - Debugging VPN handshake or keepalive timing
+- Cutting through DEBUG noise with `INFO+` or `WARN+`
 
 ### Patterns tab
 
@@ -81,7 +84,7 @@ Press `d` to switch. Renders the project README inline. Useful for quickly check
 | `↑` `↓` / `j` `k` | Scroll |
 | `/` | Focus URL tester (Patterns tab) |
 | `Esc` | Unfocus URL tester |
-| `f` | Toggle traffic graphs on/off |
+| `f` | **Status tab:** toggle traffic graphs on/off · **Logs tab:** cycle log level filter (ALL → INFO+ → WARN+ → ERR) |
 | `g` | Toggle mirror graph (dual-channel ↔ download only) |
 | `q` / `Ctrl+C` | Quit |
 
@@ -109,11 +112,13 @@ http://localhost:9090
 
 Opens automatically if you run `hopscotch start` with `admin.port: 9090` (the default). Same four tabs as the TUI, updated in real time via Server-Sent Events — no page refresh, no polling.
 
+The active tab and selected log level are saved in `localStorage` and restored on reload, so your preferred view persists across browser sessions.
+
 ### Status tab
 
-Identical information to the TUI: tunnel cards with status, throughput, reconnect counters, reason lines, and live traffic graphs. VPN cards appear at the top if configured.
+Identical information to the TUI: tunnel and VPN status, uptime, reconnect counters, reason lines, and live traffic graphs. VPN cards appear above the tunnel list if configured.
 
-The version badge (`⚡v0.5.1`) appears in the header when an update is available.
+The version badge (`⚡v0.5.2`) appears in the header when an update is available.
 
 ### Patterns tab
 
@@ -123,9 +128,11 @@ Same routing rules table with URL tester. Type in the input field — matching r
 
 Live log stream, same as `hopscotch logs` or the TUI Logs tab. ANSI colors are converted to HTML. Auto-scrolls; scroll up to pause.
 
+**Log level filter:** four buttons at the top of the log panel — `ALL`, `INFO`, `WARN`, `ERR`. Switching level reconnects the SSE stream so the server sends only matching lines (including the backlog). The selected level is saved in `localStorage`.
+
 ### Docs tab
 
-Renders the project README as HTML.
+Renders the project README as HTML, including screenshots and diagrams.
 
 ### Reaching the web UI on a remote server
 

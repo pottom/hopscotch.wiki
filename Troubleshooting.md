@@ -224,6 +224,8 @@ hopscotch start --restart
 
 This stops the running daemon and starts a fresh one. Use it after a binary update, a major config change, or any time you want a clean restart.
 
+If the PID file is stale (e.g. after a hard reboot), `--restart` falls back to finding the process by admin port using `lsof` and stops it automatically — no manual cleanup needed.
+
 **Fix — stop first, then start:**
 ```bash
 hopscotch stop
