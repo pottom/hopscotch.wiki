@@ -50,6 +50,32 @@ Match originalhost prod-*,preprod-*
     ProxyCommand hopscotch proxy-connect %h %p
 ```
 
+**Debugging:**
+
+```bash
+# Static check — shows the effective config without connecting
+ssh -G prod-zabbix | grep proxycommand
+# if this line is missing, the alias is going direct:
+#   proxycommand hopscotch proxy-connect %h %p
+
+# Live check — shows exactly which Host/Match blocks were evaluated and why
+ssh -vvv prod-zabbix 2>&1 | grep -E "match|proxy|Applying"
+```
+
+The verbose output will tell you what's happening:
+
+```
+# good — Match originalhost fired
+debug2: checking match for 'originalhost prod-*' ...
+debug2: match found
+debug1: Executing proxy command: hopscotch proxy-connect 10.0.1.7 22
+
+# bad — only IP pattern tried, alias didn't match
+debug2: checking match for 'host 10.0.1.*' host 10.0.1.7 originally prod-zabbix
+debug3: not matched 'host "10.0.1.7"'
+debug1: Connecting to 10.0.1.7 ... port 22.   ← going direct
+```
+
 **Verify the fix:**
 
 ```bash
