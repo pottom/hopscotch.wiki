@@ -35,6 +35,32 @@ hopscotch update
 
 ---
 
+## SSH alias connects directly instead of going through the tunnel
+
+**Symptom:** `ssh prod-zabbix` times out or connects directly, but `ssh user@10.0.1.7` (the same host by IP) works fine.
+
+**Cause:** The generated `~/.config/hopscotch/ssh_config` uses IP-based patterns like `Host 10.0.1.*`. OpenSSH matches `Host` blocks against the string you typed on the command line — before any `HostName` substitution. So `prod-zabbix` never matches `10.0.1.*`, even though its `HostName` resolves to that range.
+
+**Fix:** Add a `Match originalhost` block at the end of your `config.d` file for that project. `originalhost` matches the pre-substitution name (the alias), and `%h` in `ProxyCommand` expands to the already-resolved `HostName` (the IP), so hopscotch gets the IP and routes correctly:
+
+```
+# ~/.ssh/config.d/corp  — add at the end
+
+Match originalhost prod-*,preprod-*
+    ProxyCommand hopscotch proxy-connect %h %p
+```
+
+**Verify the fix:**
+
+```bash
+ssh -G prod-zabbix | grep proxycommand
+# should print: proxycommand hopscotch proxy-connect %h %p
+```
+
+If the line is absent, the alias still goes direct.
+
+---
+
 ## SSH ProxyCommand not routing a specific host
 
 **Symptom:** `ssh -v user@10.x.x.x` shows `Connecting to 10.x.x.x ... directly` instead of going through the proxy.
