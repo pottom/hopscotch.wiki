@@ -37,7 +37,7 @@ proxy:
   rules:
     - pattern: "*.prod.internal"
       tunnel: prod-jump
-    - pattern: "10.0.*.*"
+    - pattern: "10.0.0.0/8"         # CIDR — covers the entire 10.x.x.x range precisely
       tunnel: prod-jump
     - pattern: "*"
       via: direct
@@ -45,6 +45,32 @@ proxy:
 admin:
   port: 9090
 ```
+
+---
+
+## Multiple bastions with CIDR routing
+
+CIDR blocks and glob patterns can be mixed freely. CIDR is useful when your subnets have irregular boundaries that don't map cleanly to octet wildcards (e.g. `/23` covers two `/24` blocks, `/22` covers four).
+
+```yaml
+proxy:
+  port: 8080
+  rules:
+    - pattern: "*.prod.internal"
+      tunnel: prod-jump
+    - pattern: "10.0.1.0/24"        # prod servers
+      tunnel: prod-jump
+    - pattern: "10.0.3.0/24"        # prod monitoring (non-contiguous — no clean wildcard)
+      tunnel: prod-jump
+    - pattern: "*.staging.internal"
+      tunnel: staging-jump
+    - pattern: "10.0.2.0/23"        # staging — covers 10.0.2.* and 10.0.3.* in one rule
+      tunnel: staging-jump
+    - pattern: "*"
+      via: direct
+```
+
+Note: CIDR patterns only match IP addresses. Hostname rules (`*.prod.internal`) are still needed for DNS-based routing alongside them.
 
 ---
 

@@ -247,6 +247,19 @@ To enable it, `~/.ssh/config` needs this line (added automatically by `--write`)
 Include /Users/you/.config/hopscotch/ssh_config
 ```
 
+### CIDR patterns and ssh_config
+
+CIDR blocks (`10.0.1.0/24`) work for routing — hopscotch matches them correctly against IP addresses — but they are not valid SSH `Host` syntax. The generated file notes them as comments and skips them from the `Host` line:
+
+```
+# tunnel: prod-jump → localhost:1080
+# CIDR rules (not SSH Host syntax — cover with Match originalhost): 10.0.1.0/24
+Host *.prod.internal
+    ProxyCommand hopscotch proxy-connect %h %p
+```
+
+To cover hosts in a CIDR range by SSH alias, use `Match originalhost` as described below — the `%h` in `ProxyCommand` expands to the resolved IP, which hopscotch will correctly match against the CIDR rule.
+
 ### Why SSH aliases bypass the proxy
 
 There's a subtle SSH config rule that catches everyone at least once.
