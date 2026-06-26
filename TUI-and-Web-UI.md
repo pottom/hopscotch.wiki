@@ -68,6 +68,10 @@ If you have `*.prod.internal → prod-jump` and `*.staging.internal → staging-
 
 This is the fastest way to answer "why is my request not going through the tunnel?" — type the hostname and see immediately which rule matched (or didn't), and what the tunnel status is right now.
 
+**How a single connection is routed:**
+
+![Connection flow](docs/flow-connection.svg)
+
 ### Docs tab
 
 Press `d` to switch. Renders the project README inline. Useful for quickly checking config field names or command syntax without leaving the terminal.
