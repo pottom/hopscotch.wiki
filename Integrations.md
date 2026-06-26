@@ -221,6 +221,159 @@ app01.prod.internal ansible_ssh_common_args='-o ProxyCommand="hopscotch proxy-co
 
 ---
 
+## SSH config and the generated ProxyCommand
+
+`hopscotch ssh-config --write` generates a file at `~/.config/hopscotch/ssh_config` that wires SSH into the running tunnels. Understanding how it works — and where it falls short — saves a lot of head-scratching.
+
+### What the generated file does
+
+The generated file contains `Host` blocks for every IP pattern in your `proxy.rules`, each with a single directive:
+
+```
+# tunnel: prod-jump → localhost:1080
+Host 10.0.1.* 10.0.2.* 10.0.10.*
+    ProxyCommand hopscotch proxy-connect %h %p
+
+# tunnel: preprod-jump → localhost:1081
+Host 10.0.11.* 10.0.12.*
+    ProxyCommand hopscotch proxy-connect %h %p
+```
+
+When you `ssh` to a host that matches one of these patterns, OpenSSH calls `hopscotch proxy-connect` instead of opening a direct TCP connection. hopscotch looks up which tunnel owns that IP, dials through its SOCKS port, and hands the connection back to SSH. From SSH's perspective it's just a connected socket.
+
+To enable it, `~/.ssh/config` needs this line (added automatically by `--write`):
+
+```
+Include /Users/you/.config/hopscotch/ssh_config
+```
+
+### Why SSH aliases bypass the proxy
+
+There's a subtle SSH config rule that catches everyone at least once.
+
+SSH matches `Host` blocks against **the string you typed on the command line**, before any `HostName` substitution. Given this config:
+
+```
+# ~/.ssh/config.d/corp
+Host prod-zabbix
+    HostName 10.0.1.7
+    User administrator
+
+# ~/.config/hopscotch/ssh_config
+Host 10.0.1.*
+    ProxyCommand hopscotch proxy-connect %h %p
+```
+
+These two commands behave differently:
+
+```bash
+ssh administrator@10.0.1.7   # ✓ matches "10.0.1.*" → ProxyCommand applied
+ssh prod-zabbix               # ✗ "prod-zabbix" ≠ "10.0.1.*" → direct connection
+```
+
+The alias routes to the same IP, but the ProxyCommand is never triggered because pattern matching happens before `HostName` is resolved. If the VPN is down, `ssh prod-zabbix` will just time out.
+
+### The fix: `Match originalhost`
+
+OpenSSH provides a `Match` criterion called `originalhost` that matches against the **pre-substitution** name — the alias you typed. Adding this block to your project's `config.d` file makes aliases go through hopscotch exactly as if you had typed the IP:
+
+```
+# ~/.ssh/config.d/corp
+Host prod-zabbix
+    HostName 10.0.1.7
+    User administrator
+
+Host prod-db
+    HostName 10.0.2.20
+    User oracle
+
+# at the end of the file — covers all corp aliases in one line
+Match originalhost prod-*
+    ProxyCommand hopscotch proxy-connect %h %p
+```
+
+When `ssh prod-zabbix` runs:
+1. `HostName` is substituted → `10.0.1.7`
+2. `Match originalhost prod-*` matches `prod-zabbix` (the original name) ✓
+3. `ProxyCommand hopscotch proxy-connect 10.0.1.7 22` is called (`%h` expands to the resolved HostName)
+4. hopscotch routes `10.0.1.7` through the matching tunnel
+
+**Verify it's working:**
+
+```bash
+ssh -G prod-zabbix | grep proxycommand
+# should print: proxycommand hopscotch proxy-connect %h %p
+```
+
+If that line is missing, the alias won't go through the proxy.
+
+### Organizing SSH config with `config.d/`
+
+For larger environments it's cleaner to keep host definitions out of `~/.ssh/config` entirely and split them by project or client into `~/.ssh/config.d/`:
+
+```
+~/.ssh/config
+~/.ssh/config.d/
+    corp      ← internal servers, one Match originalhost block at the end
+    staging
+    aws
+    client-a
+    client-b
+```
+
+`~/.ssh/config` becomes a lean index:
+
+```
+# project hosts
+Include config.d/corp
+Include config.d/staging
+Include config.d/aws
+Include config.d/client-a
+Include config.d/client-b
+
+# global settings
+Host git-codecommit.*.amazonaws.com
+    User APKAXXX
+    IdentityFile ~/.ssh/codecommit_rsa
+
+Host *
+    ForwardAgent yes
+    ServerAliveInterval 300
+    StrictHostKeyChecking ask
+
+# hopscotch — must come last so project ProxyCommands take precedence
+Include /Users/you/.config/hopscotch/ssh_config
+```
+
+The hopscotch Include goes **last**. Because SSH applies the first match for each directive, any `ProxyCommand` set explicitly in a `config.d` file (e.g. a `Match originalhost` block) takes precedence over the IP-pattern fallback in the hopscotch file. Both layers work together: named aliases are caught by `Match originalhost`, raw IP connections are caught by the hopscotch patterns.
+
+Each `config.d` file follows the same pattern: host definitions at the top, one `Match originalhost` block at the bottom covering all aliases in that file:
+
+```
+# ~/.ssh/config.d/corp
+
+Host prod-jump
+    HostName 10.0.1.1
+    User alice
+
+Host prod-zabbix
+    HostName 10.0.1.7
+    User administrator
+
+Host preprod-jump
+    HostName 10.0.11.1
+    User alice
+
+Host preprod-amq
+    HostName 10.0.11.10
+    User alice
+
+Match originalhost prod-*,preprod-*
+    ProxyCommand hopscotch proxy-connect %h %p
+```
+
+---
+
 ## VSCode Remote SSH
 
 Once `hopscotch ssh-config --write` has been run and the `Include` line is in `~/.ssh/config`, VSCode Remote SSH works without any extra configuration.
