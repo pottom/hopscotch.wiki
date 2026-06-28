@@ -147,11 +147,39 @@ ssh -L 9090:localhost:9090 user@remote-server
 # Now open http://localhost:9090 in your browser
 ```
 
-Or set `admin.bind: "0.0.0.0"` in the config to expose it on all interfaces (use with care — no authentication is built in).
+Or set `admin.bind: "0.0.0.0"` in the config to expose it on all interfaces.
+
+### Password-protecting the admin UI
+
+Set `admin.username` and `admin.password` in the config:
+
+```yaml
+admin:
+  port: 9090
+  username: alice
+  password: secret
+```
+
+The web UI shows a login page. Sessions persist via a browser cookie until you click **Logout** in the top-right corner.
+
+The TUI (`hopscotch status`) prompts interactively when auth is required:
+
+```bash
+hopscotch status
+# Admin authentication required.
+# Username: alice
+# Password: ••••••
+
+# Or pass credentials directly:
+hopscotch status --username alice --password secret
+
+# Or pipe the password (useful in scripts):
+echo "secret" | hopscotch status --username alice
+```
 
 ### Sharing with teammates
 
-If hopscotch runs on a shared jump server or in a container accessible to your team, point people at `http://server:9090`. There's no login — treat it as an internal tool on a trusted network.
+If hopscotch runs on a shared jump server or in a container, point people at `http://server:9090` and protect it with `admin.username` / `admin.password` in the config.
 
 ---
 

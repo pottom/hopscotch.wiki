@@ -282,3 +282,44 @@ post_disconnect:
 ```
 
 If any `pre_connect` command exits non-zero, the connection attempt is aborted and retried after the reconnect backoff. `post_disconnect` failures are logged but do not affect reconnect behavior.
+
+---
+
+## Authentication
+
+### Protect the admin UI with a password
+
+```yaml
+admin:
+  port: 9090
+  username: alice
+  password: secret
+```
+
+Both fields must be set together. The web UI shows a login page; the TUI prompts interactively or accepts `--username`/`--password` flags.
+
+### Require SOCKS5 credentials from clients
+
+```yaml
+proxy:
+  port: 8080
+  username: alice
+  password: secret
+```
+
+Clients (curl, Firefox, etc.) must supply credentials when connecting. Note: macOS system proxy settings and Chrome do not support SOCKS5 authentication — Firefox manual proxy settings do.
+
+### Block specific traffic instead of routing it
+
+Use `via: block` to drop connections that match a rule rather than forwarding them:
+
+```yaml
+proxy:
+  rules:
+    - pattern: "ads.example.com"
+      via: block                   # connection refused immediately
+    - pattern: "*.prod.internal"
+      tunnel: prod-jump
+    - pattern: "*"
+      via: direct
+```
