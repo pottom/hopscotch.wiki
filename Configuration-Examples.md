@@ -48,6 +48,39 @@ admin:
 
 ---
 
+## Shared proxy for the whole network
+
+One hopscotch instance can serve every machine on your local network. Set `bind: 0.0.0.0` on the proxy so it accepts LAN connections instead of only `localhost`. Other machines point their `ALL_PROXY` at it and get access through the same VPN and SSH tunnel — no per-machine VPN client or SSH config needed.
+
+![Shared proxy for the whole network](docs/shared-proxy.svg)
+
+```yaml
+proxy:
+  port: 1080
+  bind: 0.0.0.0   # accept connections from any LAN client, not just localhost
+  rules:
+    - pattern: "*.corp.internal"
+      tunnel: corp-jump
+    - pattern: "*"
+      via: direct
+
+admin:
+  port: 9090
+  bind: 0.0.0.0   # expose the web UI to the network too (optional)
+```
+
+On every other machine that should use it:
+
+```bash
+export ALL_PROXY=socks5h://192.168.1.10:1080
+```
+
+Replace `192.168.1.10` with the local IP of the machine running hopscotch. For a permanent setup, add the export to `~/.zshrc` or `~/.bashrc`, or configure it in System Settings (macOS) / system proxy settings (Windows/Linux).
+
+> **Note:** macOS System Proxy and Chrome do not support SOCKS5 credentials. If you set `proxy.username` / `proxy.password`, remote machines should use Firefox or CLI tools (`curl`, `git`) instead of the system proxy setting.
+
+---
+
 ## Multiple bastions with CIDR routing
 
 CIDR blocks and glob patterns can be mixed freely. CIDR is useful when your subnets have irregular boundaries that don't map cleanly to octet wildcards (e.g. `/23` covers two `/24` blocks, `/22` covers four).
