@@ -424,3 +424,10 @@ You can verify what route any hostname would take in real time using the **URL t
 When you run `ssh yourname@app01.prod.internal`, SSH reads `~/.ssh/config`, finds the `ProxyCommand hopscotch proxy-connect %h %p` entry, and calls hopscotch as a subprocess. hopscotch opens a SOCKS5 connection through the matching tunnel to `app01.prod.internal:22` and bridges stdin/stdout — SSH thinks it's talking directly to the server.
 
 Everything else — your tools, your workflow — stays exactly the same.
+
+
+---
+
+**Wiki:** [[Home]] · [[Tutorials]] · [[Configuration Examples]] · [[Integrations]] · [[TUI and Web UI]] · [[Tips and Tricks]] · [[Troubleshooting]]
+
+**Project:** [GitHub](https://github.com/pottom/hopscotch) · [Releases](https://github.com/pottom/hopscotch/releases) · [Issues](https://github.com/pottom/hopscotch/issues)

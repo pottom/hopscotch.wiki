@@ -169,3 +169,10 @@ hopscotch start --foreground --verbose
 ```
 
 Verbose mode logs every keepalive probe, every dial attempt, and detailed SSH handshake info. Useful for diagnosing why a tunnel isn't connecting, or for understanding keepalive timing.
+
+
+---
+
+**Wiki:** [[Home]] · [[Tutorials]] · [[Configuration Examples]] · [[Integrations]] · [[TUI and Web UI]] · [[Tips and Tricks]] · [[Troubleshooting]]
+
+**Project:** [GitHub](https://github.com/pottom/hopscotch) · [Releases](https://github.com/pottom/hopscotch/releases) · [Issues](https://github.com/pottom/hopscotch/issues)

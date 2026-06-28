@@ -192,3 +192,10 @@ hopscotch status --plain
 ```
 
 Prints tunnel states and exits. Safe for scripts, `watch`, cron, or piping into grep. When piped (no TTY), `hopscotch status` automatically switches to plain text output.
+
+
+---
+
+**Wiki:** [[Home]] · [[Tutorials]] · [[Configuration Examples]] · [[Integrations]] · [[TUI and Web UI]] · [[Tips and Tricks]] · [[Troubleshooting]]
+
+**Project:** [GitHub](https://github.com/pottom/hopscotch) · [Releases](https://github.com/pottom/hopscotch/releases) · [Issues](https://github.com/pottom/hopscotch/issues)
