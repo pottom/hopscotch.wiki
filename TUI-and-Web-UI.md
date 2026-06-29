@@ -35,7 +35,7 @@ The main view. Shows tunnel cards and VPN cards (if configured).
 - Local SOCKS5 port (`:1080`)
 - Uptime since last connect
 - Reconnect counter — how many times this tunnel has reconnected since start
-- Live throughput: `↓ 142 KB/s  ↑ 38 KB/s`
+- Traffic totals: `↓ 1.4 MB  ↑ 382 KB` (cumulative bytes since process start); live bps rate appears in the graph area below each card
 - Active connection count
 - Reason line — shown when something's wrong:
   - `waiting for VPN: corp-vpn` — tunnel is blocked until VPN comes up
@@ -85,7 +85,8 @@ Press `d` to switch. Renders the project README inline. Useful for quickly check
 | `l` | Jump to Logs tab |
 | `p` | Jump to Patterns tab |
 | `d` | Jump to Docs tab |
-| `↑` `↓` / `j` `k` | Scroll |
+| `↑` `↓` / `j` `k` | **Status tab:** move cursor between tunnels (no wrap) · **other tabs:** scroll |
+| `r` | Force reconnect selected tunnel (Status tab) |
 | `/` | Focus URL tester (Patterns tab) |
 | `Esc` | Unfocus URL tester |
 | `f` | **Status tab:** toggle traffic graphs on/off · **Logs tab:** cycle log level filter (ALL → INFO+ → WARN+ → ERR) |

@@ -69,15 +69,15 @@ proxy:
   # hopscotch picks the right tunnel automatically — you never touch HTTP_PROXY again.
   rules:
     - pattern: "*.prod.internal"
-      tunnel: jump
+      target: jump
     - pattern: "*.staging.internal"
-      tunnel: jump
+      target: jump
     - pattern: "*.infra.internal"
-      tunnel: jump
+      target: jump
     - pattern: "10.0.*.*"
-      tunnel: jump
+      target: jump
     - pattern: "*"
-      via: direct   # everything else goes directly, no tunnel
+      target: direct   # everything else goes directly, no tunnel
 
 admin:
   port: 9090
@@ -158,11 +158,11 @@ proxy:
   port: 8080
   rules:
     - pattern: "*.internal"
-      tunnel: jump
+      target: jump
     - pattern: "10.*.*.*"
-      tunnel: jump
+      target: jump
     - pattern: "*"
-      via: direct
+      target: direct
 
 admin:
   port: 9090
@@ -402,14 +402,14 @@ hopscotch runs a single SOCKS5 proxy on port 8080. Every outgoing connection goe
 ```
 curl -x socks5h://localhost:8080 https://api.prod.internal/health
   → destination: api.prod.internal
-  → matches: *.prod.internal → tunnel: jump
+  → matches: *.prod.internal → target: jump
   → hopscotch sends it through the jump tunnel
 ```
 
 ```
 curl -x socks5h://localhost:8080 https://github.com/some/repo
   → destination: github.com
-  → matches: * → via: direct
+  → matches: * → target: direct
   → hopscotch sends it directly, no tunnel
 ```
 

@@ -36,11 +36,11 @@ proxy:
   port: 8080
   rules:
     - pattern: "*.prod.internal"
-      tunnel: prod-jump
+      target: prod-jump
     - pattern: "10.0.0.0/8"         # CIDR — covers the entire 10.x.x.x range precisely
-      tunnel: prod-jump
+      target: prod-jump
     - pattern: "*"
-      via: direct
+      target: direct
 
 admin:
   port: 9090
@@ -60,9 +60,9 @@ proxy:
   bind: 0.0.0.0   # accept connections from any LAN client, not just localhost
   rules:
     - pattern: "*.corp.internal"
-      tunnel: corp-jump
+      target: corp-jump
     - pattern: "*"
-      via: direct
+      target: direct
 
 admin:
   port: 9090
@@ -90,17 +90,17 @@ proxy:
   port: 8080
   rules:
     - pattern: "*.prod.internal"
-      tunnel: prod-jump
+      target: prod-jump
     - pattern: "10.0.1.0/24"        # prod servers
-      tunnel: prod-jump
+      target: prod-jump
     - pattern: "10.0.3.0/24"        # prod monitoring (non-contiguous — no clean wildcard)
-      tunnel: prod-jump
+      target: prod-jump
     - pattern: "*.staging.internal"
-      tunnel: staging-jump
+      target: staging-jump
     - pattern: "10.0.2.0/23"        # staging — covers 10.0.2.* and 10.0.3.* in one rule
-      tunnel: staging-jump
+      target: staging-jump
     - pattern: "*"
-      via: direct
+      target: direct
 ```
 
 Note: CIDR patterns only match IP addresses. Hostname rules (`*.prod.internal`) are still needed for DNS-based routing alongside them.
@@ -134,15 +134,15 @@ proxy:
   port: 8080
   rules:
     - pattern: "*.prod.internal"
-      tunnel: prod-jump
+      target: prod-jump
     - pattern: "10.0.1.*"
-      tunnel: prod-jump
+      target: prod-jump
     - pattern: "*.staging.internal"
-      tunnel: staging-jump
+      target: staging-jump
     - pattern: "10.0.2.*"
-      tunnel: staging-jump
+      target: staging-jump
     - pattern: "*"
-      via: direct
+      target: direct
 
 admin:
   port: 9090
@@ -197,9 +197,9 @@ proxy:
   port: 8080
   rules:
     - pattern: "*.internal"
-      tunnel: prod-jump
+      target: prod-jump
     - pattern: "*"
-      via: direct
+      target: direct
 
 admin:
   port: 9090
@@ -344,17 +344,17 @@ Clients (curl, Firefox, etc.) must supply credentials when connecting. Note: mac
 
 ### Block specific traffic instead of routing it
 
-Use `via: block` to drop connections that match a rule rather than forwarding them:
+Use `target: block` to drop connections that match a rule rather than forwarding them:
 
 ```yaml
 proxy:
   rules:
     - pattern: "ads.example.com"
-      via: block                   # connection refused immediately
+      target: block                # connection refused immediately
     - pattern: "*.prod.internal"
-      tunnel: prod-jump
+      target: prod-jump
     - pattern: "*"
-      via: direct
+      target: direct
 ```
 
 
