@@ -103,7 +103,7 @@ The `hopscotch ssh-config` command (without `--write`) prints what the SSH confi
 hopscotch ssh-config
 ```
 
-Similarly, the **URL tester** in both the TUI (press `/` on the Patterns tab) and web UI lets you type any hostname and see which rule matches in real time — before routing real traffic.
+Similarly, the **URL tester** in both the TUI (press `/` on the Rules tab) and web UI lets you type any hostname and see which rule matches in real time — before routing real traffic.
 
 ---
 

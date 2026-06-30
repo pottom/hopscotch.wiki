@@ -48,23 +48,30 @@ The main view. Shows tunnel cards and VPN cards (if configured).
 
 ### Logs tab
 
-Press `l` to switch. Streams structured log output from the daemon in real time — same output as `hopscotch logs`. ANSI colors are preserved. Auto-scrolls to the bottom; scroll up with `↑`/`j` to pause.
+Streams structured log output from the daemon in real time — same output as `hopscotch logs`. ANSI colors are preserved. Auto-scrolls to the bottom; scroll up with `↑`/`k` to pause.
 
-**Log level filter:** press `f` to cycle through levels — `ALL` → `INFO+` → `WARN+` → `ERR`. The current level is shown in the tab header. Filtering happens client-side from the full buffered log, so switching levels is instant.
+Three independent filters apply simultaneously (AND logic) over a rolling 300-line buffer:
+
+- **Severity** (`l` to cycle): `ALL` → `INFO+` → `WARN+` → `ERR` — shown as a badge in the tab header
+- **Source** (`t`/`v`/`p`/`s` to toggle): `TUNNEL` / `VPN` / `PROXY` / `SYS` — at least one source is always active
+- **Text filter** (`/` to focus): live substring match; `Esc` to unfocus, `Ctrl+N` to clear
+
+Switching any filter is instant — all filtering happens client-side from the buffered log.
 
 Useful for:
 - Watching reconnect events as they happen
 - Seeing why a tunnel is failing (error message appears in the log before it shows in the reason line)
 - Debugging VPN handshake or keepalive timing
 - Cutting through DEBUG noise with `INFO+` or `WARN+`
+- Isolating tunnel vs. VPN vs. system events with source filters
 
-### Patterns tab
+### Rules tab
 
-Press `p` to switch. This tab is the window into hopscotch's core feature: **one proxy port, pattern-based routing**. It shows every routing rule — which pattern maps to which tunnel — along with that tunnel's current connection status.
+This tab is the window into hopscotch's core feature: **one proxy port, pattern-based routing**. It shows every routing rule — which pattern maps to which tunnel — along with that tunnel's current connection status.
 
 If you have `*.prod.internal → prod-jump` and `*.staging.internal → staging-jump`, this tab shows both rules, and whether each tunnel is actually up. You don't need to remember port numbers or manually switch proxies — hopscotch handles it per-request, automatically.
 
-**URL tester:** press `/` to focus the input field. Type any hostname or URL — hopscotch highlights the matching rule in real time and shows exactly where that traffic would go. Press `Esc` to unfocus.
+**URL tester:** press `/` to focus the input field. Type any hostname or URL — hopscotch highlights the matching rule in real time and shows exactly where that traffic would go. Press `Esc` to unfocus, `Ctrl+N` to clear.
 
 This is the fastest way to answer "why is my request not going through the tunnel?" — type the hostname and see immediately which rule matched (or didn't), and what the tunnel status is right now.
 
@@ -80,17 +87,16 @@ Press `d` to switch. Renders the project README inline. Useful for quickly check
 
 | Key | Action |
 |-----|--------|
-| `Tab` | Cycle tabs forward |
-| `s` | Jump to Status tab |
-| `l` | Jump to Logs tab |
-| `p` | Jump to Patterns tab |
-| `d` | Jump to Docs tab |
-| `↑` `↓` / `j` `k` | **Status tab:** move cursor between tunnels (no wrap) · **other tabs:** scroll |
-| `r` | Force reconnect selected tunnel (Status tab) |
-| `/` | Focus URL tester (Patterns tab) |
-| `Esc` | Unfocus URL tester |
-| `f` | **Status tab:** toggle traffic graphs on/off · **Logs tab:** cycle log level filter (ALL → INFO+ → WARN+ → ERR) |
-| `g` | Toggle mirror graph (dual-channel ↔ download only) |
+| `Tab` / `1` / `2` / `3` | Switch tabs: Status / Rules / Logs |
+| `↑` `↓` / `j` `k` | **Status tab:** move cursor between tunnels and VPNs · **Other tabs:** scroll |
+| `r` | **Status tab:** force reconnect selected tunnel or VPN immediately (skips backoff) |
+| `f` | **Status tab:** toggle traffic graphs on/off (compact mode) |
+| `g` | **Status tab:** toggle mirror graph (dual-channel ↔ download only) |
+| `/` | **Rules tab:** focus URL tester · **Logs tab:** focus text filter |
+| `Esc` | Unfocus tester / filter input |
+| `Ctrl+N` | **Rules / Logs tab:** clear tester / filter input |
+| `l` | **Logs tab:** cycle log level (ALL → INFO+ → WARN+ → ERR) |
+| `t` / `v` / `p` / `s` | **Logs tab:** toggle source filter (tunnel / vpn / proxy / system) |
 | `q` / `Ctrl+C` | Quit |
 
 ### TUI in tmux
@@ -105,7 +111,7 @@ tmux split-window -h "hopscotch status"
 tmux new-window -n hopscotch "hopscotch status"
 ```
 
-Compact mode (`f` to toggle off graphs) works well in narrow panes.
+Compact mode (`f` to toggle graphs off) works well in narrow panes.
 
 ---
 
@@ -125,15 +131,21 @@ Identical information to the TUI: tunnel and VPN status, uptime, reconnect count
 
 The version badge (`⚡v0.5.2`) appears in the header when an update is available.
 
-### Patterns tab
+### Rules tab
 
-Same routing rules table with URL tester. Type in the input field — matching rule highlights immediately.
+Same routing rules table with URL tester. Type in the input field — matching rule highlights immediately. `Ctrl+N` clears the input.
 
 ### Logs tab
 
-Live log stream, same as `hopscotch logs` or the TUI Logs tab. ANSI colors are converted to HTML. Auto-scrolls; scroll up to pause.
+Live log stream, same as `hopscotch logs` or the TUI Logs tab. ANSI colors are converted to HTML. Auto-scrolls; scroll up to pause. Client-side buffer holds the last 500 lines.
 
-**Log level filter:** four buttons at the top of the log panel — `ALL`, `INFO`, `WARN`, `ERR`. Switching level reconnects the SSE stream so the server sends only matching lines (including the backlog). The selected level is saved in `localStorage`.
+Three independent filters at the top of the log panel (AND logic):
+
+- **Severity chips** — `ALL`, `INFO`, `WARN`, `ERR` (blue when active)
+- **Source chips** — `TUNNEL`, `VPN`, `PROXY`, `SYSTEM` (teal when active; at least one is always on)
+- **Filter input** — live substring match; `Ctrl+N` to clear
+
+The selected level and source filters are saved in `localStorage` and restored on reload.
 
 ### Docs tab
 
